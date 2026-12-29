@@ -53,9 +53,16 @@
       box-shadow: 0 4px 0 #3a3a3a;
       transition: transform 0.1s, box-shadow 0.1s, background-color 0.15s;
     }
-    .btn-secondary:active {
+    .btn-secondary:active:not(:disabled) {
       transform: translateY(3px);
       box-shadow: 0 1px 0 #3a3a3a;
+    }
+    .btn-secondary:disabled {
+      background-color: #e5e7eb;
+      color: #9ca3af;
+      border-color: #9ca3af;
+      box-shadow: 0 3px 0 #9ca3af;
+      cursor: not-allowed;
     }
     .btn-secondary.selected,
     .btn-tool.active {
@@ -281,11 +288,7 @@
       }
 
       #drawScreen .draw-tools-grid {
-        grid-template-columns: 1fr 1fr;
-      }
-
-      #drawScreen #clearAllBtn {
-        grid-column: 1 / -1;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
     }
   </style>
@@ -324,10 +327,10 @@
         <div class="space-y-2">
           <p class="text-base font-black text-gray-800">なんにんで あそぶ？</p>
           <div class="grid grid-cols-4 gap-2">
-            <button type="button" data-players="1" class="player-btn btn-secondary py-3 text-base sm:text-lg font-black">
+            <button type="button" data-players="1" class="player-btn btn-secondary selected py-3 text-base sm:text-lg font-black">
               1にん
             </button>
-            <button type="button" data-players="2" class="player-btn btn-secondary selected py-3 text-base sm:text-lg font-black">
+            <button type="button" data-players="2" class="player-btn btn-secondary py-3 text-base sm:text-lg font-black">
               2にん
             </button>
             <button type="button" data-players="3" class="player-btn btn-secondary py-3 text-base sm:text-lg font-black">
@@ -366,8 +369,8 @@
 
         <!-- ルールの せつめい -->
         <div id="setupRuleBox" class="bg-amber-50 border-2 border-dashed border-amber-400 rounded-2xl p-3 text-center text-sm font-bold text-gray-700 leading-relaxed">
-          じゅんばんに おだいの えを かこう！<br>
-          ぜんいん かいたら AIが てんすうを つけるよ！
+          おだいの えを かこう！<br>
+          かけたら AIが てんすうを つけるよ！
         </div>
 
         <!-- スタート ボタン -->
@@ -445,17 +448,27 @@
             <button type="button" data-color="#8338ec" class="color-swatch" style="background-color: #8338ec;" title="むらさき" aria-label="むらさき"></button>
           </div>
 
-          <!-- どうぐ ボタン（ペン・けしゴム・ぜんぶけす） -->
-          <div class="draw-tools-grid grid grid-cols-3 gap-2">
-            <button type="button" id="penToolBtn" class="btn-secondary btn-tool active py-2.5 text-sm sm:text-base font-black flex items-center justify-center gap-1">
-              <span>✏️</span><span>ペン</span>
-            </button>
-            <button type="button" id="eraserToolBtn" class="btn-secondary btn-tool py-2.5 text-sm sm:text-base font-black flex items-center justify-center gap-1">
-              <span>🧼</span><span>けしゴム</span>
-            </button>
-            <button type="button" id="clearAllBtn" class="btn-secondary py-2.5 text-sm sm:text-base font-black flex items-center justify-center gap-1">
-              <span>🗑️</span><span>ぜんぶけす</span>
-            </button>
+          <!-- どうぐ ボタン（ペン・バケツ・けしゴム / もどす・ぜんぶけす） -->
+          <div class="space-y-2">
+            <div class="draw-tools-grid grid grid-cols-3 gap-2">
+              <button type="button" id="penToolBtn" class="btn-secondary btn-tool active py-2.5 px-1 text-xs sm:text-sm font-black flex items-center justify-center gap-1 whitespace-nowrap">
+                <span>✏️</span><span>ペン</span>
+              </button>
+              <button type="button" id="bucketToolBtn" class="btn-secondary btn-tool py-2.5 px-1 text-xs sm:text-sm font-black flex items-center justify-center gap-1 whitespace-nowrap">
+                <span>🪣</span><span>バケツ</span>
+              </button>
+              <button type="button" id="eraserToolBtn" class="btn-secondary btn-tool py-2.5 px-1 text-xs sm:text-sm font-black flex items-center justify-center gap-1 whitespace-nowrap">
+                <span>🧼</span><span>けしゴム</span>
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="undoBtn" disabled class="btn-secondary py-2.5 text-sm sm:text-base font-black flex items-center justify-center gap-1">
+                <span>↩️</span><span>もどす</span>
+              </button>
+              <button type="button" id="clearAllBtn" class="btn-secondary py-2.5 text-sm sm:text-base font-black flex items-center justify-center gap-1">
+                <span>🗑️</span><span>ぜんぶけす</span>
+              </button>
+            </div>
           </div>
 
           <!-- かんせい ボタン -->
@@ -600,7 +613,7 @@
     // ゲーム じょうたい
     // =========================================
     const state = {
-      playerCount: 2,
+      playerCount: 1,
       category: 'どうぶつ',
       topic: '',
       currentPlayerIndex: 0,
@@ -654,7 +667,9 @@
     const ctx = canvas.getContext('2d', { willReadFrequently: false });
 
     const penToolBtn = document.getElementById('penToolBtn');
+    const bucketToolBtn = document.getElementById('bucketToolBtn');
     const eraserToolBtn = document.getElementById('eraserToolBtn');
+    const undoBtn = document.getElementById('undoBtn');
     const clearAllBtn = document.getElementById('clearAllBtn');
     const colorSwatchBtns = document.querySelectorAll('.color-swatch');
     const doneBtn = document.getElementById('doneBtn');
@@ -861,11 +876,111 @@
         ctx.globalCompositeOperation = 'source-over';
         ctx.strokeStyle = state.penColor;
         ctx.lineWidth = 7;
+        canvas.style.cursor = 'crosshair';
+      } else if (state.tool === 'bucket') {
+        ctx.globalCompositeOperation = 'source-over';
+        canvas.style.cursor = 'cell';
       } else {
         ctx.globalCompositeOperation = 'source-over';
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 26;
+        canvas.style.cursor = 'crosshair';
       }
+    }
+
+    function setTool(tool) {
+      state.tool = tool;
+      penToolBtn.classList.toggle('active', tool === 'pen');
+      bucketToolBtn.classList.toggle('active', tool === 'bucket');
+      eraserToolBtn.classList.toggle('active', tool === 'eraser');
+      if (tool === 'eraser') {
+        colorSwatchBtns.forEach(btn => btn.classList.remove('active'));
+      } else {
+        updateColorSwatchUI(state.penColor);
+      }
+      applyToolStyle();
+    }
+
+    function hexToRgb(hex) {
+      const clean = String(hex || '#222222').replace('#', '');
+      const num = parseInt(clean.length === 3
+        ? clean.split('').map(c => c + c).join('')
+        : clean, 16);
+      return {
+        r: (num >> 16) & 255,
+        g: (num >> 8) & 255,
+        b: num & 255
+      };
+    }
+
+    function floodFill(clientX, clientY, fillHex) {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
+
+      const w = canvas.width;
+      const h = canvas.height;
+      const startX = Math.max(0, Math.min(w - 1, Math.floor((clientX - rect.left) * (w / rect.width))));
+      const startY = Math.max(0, Math.min(h - 1, Math.floor((clientY - rect.top) * (h / rect.height))));
+
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+      const target = hexToRgb(fillHex);
+
+      const startIdx = (startY * w + startX) * 4;
+      const baseR = data[startIdx];
+      const baseG = data[startIdx + 1];
+      const baseB = data[startIdx + 2];
+
+      // すでに同じ（またはほぼ同じ）色ならスキップ
+      if (
+        Math.abs(baseR - target.r) <= 8 &&
+        Math.abs(baseG - target.g) <= 8 &&
+        Math.abs(baseB - target.b) <= 8
+      ) {
+        return false;
+      }
+
+      const tolerance = 48;
+      const visited = new Uint8Array(w * h);
+      const stack = new Int32Array(w * h);
+      let top = 0;
+
+      const startPos = startY * w + startX;
+      visited[startPos] = 1;
+      stack[top++] = startPos;
+
+      while (top > 0) {
+        const pos = stack[--top];
+        const px = pos % w;
+        const idx = pos * 4;
+
+        data[idx] = target.r;
+        data[idx + 1] = target.g;
+        data[idx + 2] = target.b;
+        data[idx + 3] = 255;
+
+        const neighbors = [];
+        if (px > 0) neighbors.push(pos - 1);
+        if (px < w - 1) neighbors.push(pos + 1);
+        if (pos >= w) neighbors.push(pos - w);
+        if (pos < w * (h - 1)) neighbors.push(pos + w);
+
+        for (let i = 0; i < neighbors.length; i++) {
+          const nPos = neighbors[i];
+          if (visited[nPos]) continue;
+          const nIdx = nPos * 4;
+          const dr = Math.abs(data[nIdx] - baseR);
+          const dg = Math.abs(data[nIdx + 1] - baseG);
+          const db = Math.abs(data[nIdx + 2] - baseB);
+          if (dr <= tolerance && dg <= tolerance && db <= tolerance) {
+            visited[nPos] = 1;
+            stack[top++] = nPos;
+          }
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+      return true;
     }
 
     function updateColorSwatchUI(activeColor) {
@@ -874,7 +989,60 @@
       });
     }
 
-    function clearCanvas() {
+    const MAX_UNDO_HISTORY = 20;
+    let undoStack = []; // { dataUrl, hasDrawn }
+
+    function updateUndoButtonState() {
+      undoBtn.disabled = undoStack.length === 0;
+    }
+
+    function pushUndoSnapshot() {
+      if (canvas.width <= 0 || canvas.height <= 0) return;
+      undoStack.push({
+        dataUrl: canvas.toDataURL('image/png'),
+        hasDrawn: state.hasDrawn
+      });
+      if (undoStack.length > MAX_UNDO_HISTORY) {
+        undoStack.shift();
+      }
+      updateUndoButtonState();
+    }
+
+    function resetUndoHistory() {
+      undoStack = [];
+      updateUndoButtonState();
+    }
+
+    function performUndo() {
+      if (undoStack.length === 0) return;
+      const snapshot = undoStack.pop();
+      updateUndoButtonState();
+
+      const img = new Image();
+      img.onload = () => {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const cssW = canvas.width / dpr;
+        const cssH = canvas.height / dpr;
+
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.restore();
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.drawImage(img, 0, 0, cssW, cssH);
+        ctx.beginPath();
+        applyToolStyle();
+
+        state.hasDrawn = Boolean(snapshot.hasDrawn);
+        doneBtn.disabled = !state.hasDrawn;
+      };
+      img.src = snapshot.dataUrl;
+    }
+
+    function clearCanvas(resetHistory = true) {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const cssW = canvas.width / dpr;
       const cssH = canvas.height / dpr;
@@ -891,12 +1059,13 @@
       state.isDrawing = false;
       state.activePointerId = null;
       state.hasDrawn = false;
-      state.tool = 'pen';
-      state.penColor = '#222222';
-      penToolBtn.classList.add('active');
-      eraserToolBtn.classList.remove('active');
-      updateColorSwatchUI(state.penColor);
-      applyToolStyle();
+      if (resetHistory) {
+        state.penColor = '#222222';
+        setTool('pen');
+        resetUndoHistory();
+      } else {
+        applyToolStyle();
+      }
       doneBtn.disabled = true;
 
       // 念のためCSSサイズと一致していなければ白で塗られている状態を維持
@@ -1272,43 +1441,50 @@
       btn.addEventListener('click', () => {
         playClickSound();
         state.penColor = btn.dataset.color || '#222222';
-        state.tool = 'pen';
-        penToolBtn.classList.add('active');
-        eraserToolBtn.classList.remove('active');
-        updateColorSwatchUI(state.penColor);
-        applyToolStyle();
+        setTool(state.tool === 'bucket' ? 'bucket' : 'pen');
       });
     });
 
     penToolBtn.addEventListener('click', () => {
       playClickSound();
-      state.tool = 'pen';
-      penToolBtn.classList.add('active');
-      eraserToolBtn.classList.remove('active');
-      updateColorSwatchUI(state.penColor);
-      applyToolStyle();
+      setTool('pen');
+    });
+
+    bucketToolBtn.addEventListener('click', () => {
+      playClickSound();
+      setTool('bucket');
     });
 
     eraserToolBtn.addEventListener('click', () => {
       playClickSound();
-      state.tool = 'eraser';
-      eraserToolBtn.classList.add('active');
-      penToolBtn.classList.remove('active');
-      colorSwatchBtns.forEach(btn => btn.classList.remove('active'));
-      applyToolStyle();
+      setTool('eraser');
     });
 
-    eraserToolBtn.addEventListener('click', () => {
+    undoBtn.addEventListener('click', () => {
+      if (undoBtn.disabled) return;
       playClickSound();
-      state.tool = 'eraser';
-      eraserToolBtn.classList.add('active');
-      penToolBtn.classList.remove('active');
-      applyToolStyle();
+      performUndo();
     });
 
     clearAllBtn.addEventListener('click', () => {
       playClickSound();
-      clearCanvas();
+      if (state.hasDrawn) {
+        pushUndoSnapshot();
+        clearCanvas(false);
+      } else {
+        clearCanvas(true);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (drawScreen.classList.contains('hidden')) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        if (!undoBtn.disabled) {
+          e.preventDefault();
+          playClickSound();
+          performUndo();
+        }
+      }
     });
 
     // =========================================
@@ -1327,6 +1503,22 @@
       e.preventDefault();
       if (state.activePointerId !== null) return;
 
+      if (state.tool === 'bucket') {
+        const beforeDataUrl = canvas.toDataURL('image/png');
+        const beforeHasDrawn = state.hasDrawn;
+        const filled = floodFill(e.clientX, e.clientY, state.penColor);
+        if (filled) {
+          undoStack.push({ dataUrl: beforeDataUrl, hasDrawn: beforeHasDrawn });
+          if (undoStack.length > MAX_UNDO_HISTORY) undoStack.shift();
+          updateUndoButtonState();
+          playClickSound();
+          state.hasDrawn = true;
+          doneBtn.disabled = false;
+        }
+        return;
+      }
+
+      pushUndoSnapshot();
       state.isDrawing = true;
       state.activePointerId = e.pointerId;
       try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
