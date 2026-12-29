@@ -201,6 +201,93 @@
     .animate-pulse-banner {
       animation: pulseBanner 0.5s ease-in-out infinite;
     }
+
+    /* タブレット横画面レイアウト（幅768px以上かつ横長） */
+    @media (min-width: 768px) and (orientation: landscape) {
+      body {
+        padding: 12px 20px;
+      }
+
+      #drawScreen.landscape-draw-card {
+        max-width: min(1020px, 100%);
+        padding: 18px 20px;
+      }
+
+      #drawScreen .draw-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 290px;
+        grid-template-rows: auto 1fr;
+        column-gap: 20px;
+        row-gap: 12px;
+        align-items: center;
+      }
+
+      #drawScreen .draw-layout > *,
+      #drawScreen .draw-controls-area > * {
+        margin-top: 0 !important;
+      }
+
+      #drawScreen .draw-canvas-area {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+        width: 100%;
+      }
+
+      #drawScreen #canvasWrapper {
+        width: min(calc(100dvh - 80px), 620px, 100%) !important;
+        height: auto !important;
+        max-height: calc(100dvh - 80px) !important;
+        aspect-ratio: 1 / 1;
+      }
+
+      #drawScreen .draw-header-area {
+        grid-column: 2;
+        grid-row: 1;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 6px;
+        padding: 12px 14px;
+      }
+
+      #drawScreen .draw-topic-wrap {
+        text-align: center;
+      }
+
+      #drawScreen .draw-controls-area {
+        grid-column: 2;
+        grid-row: 2;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 12px;
+        height: 100%;
+      }
+
+      #drawScreen #colorPalette {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        justify-items: center;
+        gap: 10px;
+        padding: 12px;
+      }
+
+      #drawScreen .color-swatch {
+        max-width: 48px;
+      }
+
+      #drawScreen .draw-tools-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      #drawScreen #clearAllBtn {
+        grid-column: 1 / -1;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-5 overflow-x-hidden">
@@ -211,12 +298,12 @@
   <!-- 紙吹雪用キャンバス -->
   <canvas id="confettiCanvas"></canvas>
 
-  <main class="w-full max-w-md mx-auto">
+  <main class="w-full max-w-5xl mx-auto">
 
     <!-- ===================================== -->
     <!-- 1. タイトル がめん -->
     <!-- ===================================== -->
-    <section id="setupScreen" class="sketchbook-card relative p-5 sm:p-6 space-y-5 animate-pop">
+    <section id="setupScreen" class="sketchbook-card relative w-full max-w-md md:max-w-lg mx-auto p-5 sm:p-6 space-y-5 animate-pop">
       <!-- APIキー設定ボタン（設定済みのときに右上に表示） -->
       <button type="button" id="openApiSettingsBtn" aria-label="APIキーの せってい"
         class="hidden btn-secondary absolute top-3.5 right-3.5 w-10 h-10 flex items-center justify-center text-lg rounded-full !shadow-[0_3px_0_#3a3a3a]">
@@ -236,14 +323,17 @@
         <!-- にんずう せんたく -->
         <div class="space-y-2">
           <p class="text-base font-black text-gray-800">なんにんで あそぶ？</p>
-          <div class="grid grid-cols-3 gap-3">
-            <button type="button" data-players="2" class="player-btn btn-secondary selected py-3 text-lg font-black">
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" data-players="1" class="player-btn btn-secondary py-3 text-base sm:text-lg font-black">
+              1にん
+            </button>
+            <button type="button" data-players="2" class="player-btn btn-secondary selected py-3 text-base sm:text-lg font-black">
               2にん
             </button>
-            <button type="button" data-players="3" class="player-btn btn-secondary py-3 text-lg font-black">
+            <button type="button" data-players="3" class="player-btn btn-secondary py-3 text-base sm:text-lg font-black">
               3にん
             </button>
-            <button type="button" data-players="4" class="player-btn btn-secondary py-3 text-lg font-black">
+            <button type="button" data-players="4" class="player-btn btn-secondary py-3 text-base sm:text-lg font-black">
               4にん
             </button>
           </div>
@@ -275,7 +365,7 @@
         </div>
 
         <!-- ルールの せつめい -->
-        <div class="bg-amber-50 border-2 border-dashed border-amber-400 rounded-2xl p-3 text-center text-sm font-bold text-gray-700 leading-relaxed">
+        <div id="setupRuleBox" class="bg-amber-50 border-2 border-dashed border-amber-400 rounded-2xl p-3 text-center text-sm font-bold text-gray-700 leading-relaxed">
           じゅんばんに おだいの えを かこう！<br>
           ぜんいん かいたら AIが てんすうを つけるよ！
         </div>
@@ -319,60 +409,67 @@
     <!-- ===================================== -->
     <!-- 2. おえかき がめん -->
     <!-- ===================================== -->
-    <section id="drawScreen" class="hidden sketchbook-card p-3 sm:p-5 space-y-3">
-      <!-- じょうぶ じょうほう -->
-      <div class="flex items-center justify-between gap-2 bg-amber-50 border-2 border-gray-800 rounded-2xl px-4 py-2.5">
-        <div>
-          <span id="playerTurnLabel" class="inline-block bg-orange-400 text-white border-2 border-gray-800 rounded-full px-3 py-0.5 text-sm font-black">
-            1ばんの 人の ばん
-          </span>
+    <section id="drawScreen" class="hidden sketchbook-card landscape-draw-card w-full max-w-md md:max-w-lg mx-auto p-3 sm:p-5">
+      <div class="draw-layout space-y-3 md:landscape:space-y-0">
+        <!-- じょうぶ じょうほう -->
+        <div class="draw-header-area flex items-center justify-between gap-2 bg-amber-50 border-2 border-gray-800 rounded-2xl px-4 py-2.5">
+          <div>
+            <span id="playerTurnLabel" class="inline-block bg-orange-400 text-white border-2 border-gray-800 rounded-full px-3 py-0.5 text-sm font-black">
+              1ばんの 人の ばん
+            </span>
+          </div>
+          <div class="draw-topic-wrap text-right">
+            <span class="text-xs font-bold text-gray-500 block leading-none">おだい</span>
+            <span id="topicLabel" class="text-2xl font-black text-gray-900">バナナ</span>
+          </div>
         </div>
-        <div class="text-right">
-          <span class="text-xs font-bold text-gray-500 block leading-none">おだい</span>
-          <span id="topicLabel" class="text-2xl font-black text-gray-900">バナナ</span>
+
+        <!-- キャンバス わく（正方形に近いレスポンシブ） -->
+        <div class="draw-canvas-area">
+          <div id="canvasWrapper" class="w-full aspect-square max-h-[52vh] mx-auto border-4 border-gray-800 rounded-2xl overflow-hidden bg-white shadow-inner flex items-center justify-center">
+            <canvas id="drawCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- コントロール領域（タブレット横画面では右カラム） -->
+        <div class="draw-controls-area space-y-3">
+          <!-- いろ パレット（くろ＋にじの7しょく） -->
+          <div id="colorPalette" class="bg-amber-50/90 border-2 border-gray-800 rounded-2xl px-2.5 py-2 flex items-center justify-between gap-1.5" aria-label="いろを えらぶ">
+            <button type="button" data-color="#222222" class="color-swatch active" style="background-color: #222222;" title="くろ" aria-label="くろ"></button>
+            <button type="button" data-color="#e63946" class="color-swatch" style="background-color: #e63946;" title="あか" aria-label="あか"></button>
+            <button type="button" data-color="#f77f00" class="color-swatch" style="background-color: #f77f00;" title="オレンジ" aria-label="オレンジ"></button>
+            <button type="button" data-color="#fcbf49" class="color-swatch" style="background-color: #fcbf49;" title="きいろ" aria-label="きいろ"></button>
+            <button type="button" data-color="#2a9d8f" class="color-swatch" style="background-color: #2a9d8f;" title="みどり" aria-label="みどり"></button>
+            <button type="button" data-color="#1d70b8" class="color-swatch" style="background-color: #1d70b8;" title="あお" aria-label="あお"></button>
+            <button type="button" data-color="#3a0ca3" class="color-swatch" style="background-color: #3a0ca3;" title="あいいろ" aria-label="あいいろ"></button>
+            <button type="button" data-color="#8338ec" class="color-swatch" style="background-color: #8338ec;" title="むらさき" aria-label="むらさき"></button>
+          </div>
+
+          <!-- どうぐ ボタン（ペン・けしゴム・ぜんぶけす） -->
+          <div class="draw-tools-grid grid grid-cols-3 gap-2">
+            <button type="button" id="penToolBtn" class="btn-secondary btn-tool active py-2.5 text-sm sm:text-base font-black flex items-center justify-center gap-1">
+              <span>✏️</span><span>ペン</span>
+            </button>
+            <button type="button" id="eraserToolBtn" class="btn-secondary btn-tool py-2.5 text-sm sm:text-base font-black flex items-center justify-center gap-1">
+              <span>🧼</span><span>けしゴム</span>
+            </button>
+            <button type="button" id="clearAllBtn" class="btn-secondary py-2.5 text-sm sm:text-base font-black flex items-center justify-center gap-1">
+              <span>🗑️</span><span>ぜんぶけす</span>
+            </button>
+          </div>
+
+          <!-- かんせい ボタン -->
+          <button type="button" id="doneBtn" disabled class="btn-primary w-full py-3.5 text-2xl font-black tracking-wide">
+            かけたよ！
+          </button>
         </div>
       </div>
-
-      <!-- キャンバス わく（正方形に近いレスポンシブ） -->
-      <div id="canvasWrapper" class="w-full aspect-square max-h-[52vh] mx-auto border-4 border-gray-800 rounded-2xl overflow-hidden bg-white shadow-inner">
-        <canvas id="drawCanvas"></canvas>
-      </div>
-
-      <!-- いろ パレット（くろ＋にじの7しょく） -->
-      <div id="colorPalette" class="bg-amber-50/90 border-2 border-gray-800 rounded-2xl px-2.5 py-2 flex items-center justify-between gap-1.5" aria-label="いろを えらぶ">
-        <button type="button" data-color="#222222" class="color-swatch active" style="background-color: #222222;" title="くろ" aria-label="くろ"></button>
-        <button type="button" data-color="#e63946" class="color-swatch" style="background-color: #e63946;" title="あか" aria-label="あか"></button>
-        <button type="button" data-color="#f77f00" class="color-swatch" style="background-color: #f77f00;" title="オレンジ" aria-label="オレンジ"></button>
-        <button type="button" data-color="#fcbf49" class="color-swatch" style="background-color: #fcbf49;" title="きいろ" aria-label="きいろ"></button>
-        <button type="button" data-color="#2a9d8f" class="color-swatch" style="background-color: #2a9d8f;" title="みどり" aria-label="みどり"></button>
-        <button type="button" data-color="#1d70b8" class="color-swatch" style="background-color: #1d70b8;" title="あお" aria-label="あお"></button>
-        <button type="button" data-color="#3a0ca3" class="color-swatch" style="background-color: #3a0ca3;" title="あいいろ" aria-label="あいいろ"></button>
-        <button type="button" data-color="#8338ec" class="color-swatch" style="background-color: #8338ec;" title="むらさき" aria-label="むらさき"></button>
-      </div>
-
-      <!-- どうぐ ボタン（ペン・けしゴム・ぜんぶけす） -->
-      <div class="grid grid-cols-3 gap-2">
-        <button type="button" id="penToolBtn" class="btn-secondary btn-tool active py-2.5 text-sm sm:text-base font-black flex items-center justify-center gap-1">
-          <span>✏️</span><span>ペン</span>
-        </button>
-        <button type="button" id="eraserToolBtn" class="btn-secondary btn-tool py-2.5 text-sm sm:text-base font-black flex items-center justify-center gap-1">
-          <span>🧼</span><span>けしゴム</span>
-        </button>
-        <button type="button" id="clearAllBtn" class="btn-secondary py-2.5 text-sm sm:text-base font-black flex items-center justify-center gap-1">
-          <span>🗑️</span><span>ぜんぶけす</span>
-        </button>
-      </div>
-
-      <!-- かんせい ボタン -->
-      <button type="button" id="doneBtn" disabled class="btn-primary w-full py-3.5 text-2xl font-black tracking-wide">
-        かけたよ！
-      </button>
     </section>
 
     <!-- ===================================== -->
     <!-- 3. けっかはっぴょう がめん -->
     <!-- ===================================== -->
-    <section id="resultScreen" class="hidden sketchbook-card p-4 sm:p-6 space-y-5 animate-pop">
+    <section id="resultScreen" class="hidden sketchbook-card w-full max-w-md mx-auto p-4 sm:p-6 space-y-5 animate-pop">
       <div class="text-center space-y-1.5">
         <div class="text-sm font-black text-amber-600">
           おだい：<span id="resultTopicLabel">バナナ</span>
@@ -390,7 +487,7 @@
       </div>
 
       <div id="resultActions" class="hidden space-y-2.5 pt-1">
-        <button type="button" id="playAgainBtn" class="btn-primary w-full py-4 text-xl font-black">
+        <button type="button" id="playAgainBtn" class="btn-primary w-full max-w-md mx-auto block py-4 text-xl font-black">
           もういちど あそぶ
         </button>
       </div>
@@ -532,6 +629,20 @@
     const resultsGrid = document.getElementById('resultsGrid');
     const resultActions = document.getElementById('resultActions');
     const flashOverlay = document.getElementById('flashOverlay');
+    const setupRuleBox = document.getElementById('setupRuleBox');
+
+    function isSoloMode() {
+      return state.playerCount === 1;
+    }
+
+    function updateSetupRuleText() {
+      if (!setupRuleBox) return;
+      if (isSoloMode()) {
+        setupRuleBox.innerHTML = 'おだいの えを かこう！<br>かけたら AIが てんすうを つけるよ！';
+      } else {
+        setupRuleBox.innerHTML = 'じゅんばんに おだいの えを かこう！<br>ぜんいん かいたら AIが てんすうを つけるよ！';
+      }
+    }
 
     const passTitle = document.getElementById('passTitle');
     const judgingTitle = document.getElementById('judgingTitle');
@@ -713,16 +824,33 @@
     // =========================================
     // キャンバス 初期化・完全クリア
     // =========================================
-    function resizeCanvas() {
+    function resizeCanvas(preserveDrawing = false) {
       const rect = canvasWrapper.getBoundingClientRect();
       const size = Math.max(240, Math.floor(Math.min(rect.width, rect.height || rect.width)));
-      // 既存の絵がある場合はリサイズで消えないように保持しない（ターン中のみ使う）
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(size * dpr);
-      canvas.height = Math.floor(size * dpr);
+      const targetW = Math.floor(size * dpr);
+      const targetH = Math.floor(size * dpr);
+
+      let snapshot = null;
+      if (preserveDrawing && state.hasDrawn && canvas.width > 0 && canvas.height > 0) {
+        snapshot = document.createElement('canvas');
+        snapshot.width = canvas.width;
+        snapshot.height = canvas.height;
+        snapshot.getContext('2d').drawImage(canvas, 0, 0);
+      }
+
+      canvas.width = targetW;
+      canvas.height = targetH;
       canvas.style.width = `${size}px`;
       canvas.style.height = `${size}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (snapshot) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(snapshot, 0, 0, snapshot.width, snapshot.height, 0, 0, size, size);
+      }
+
       applyToolStyle();
     }
 
@@ -790,12 +918,34 @@
       drumTimers = [];
     }
 
+    function applyResultsLayout(solo) {
+      const count = state.drawings.length;
+      if (solo) {
+        resultScreen.className = 'sketchbook-card w-full max-w-md mx-auto p-4 sm:p-6 space-y-5 animate-pop';
+        resultsGrid.className = 'grid grid-cols-1 max-w-xs mx-auto gap-4 pt-1';
+      } else if (count === 2) {
+        resultScreen.className = 'sketchbook-card w-full max-w-2xl mx-auto p-4 sm:p-6 space-y-5 animate-pop';
+        resultsGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1';
+      } else if (count === 3) {
+        resultScreen.className = 'sketchbook-card w-full max-w-4xl mx-auto p-4 sm:p-6 space-y-5 animate-pop';
+        resultsGrid.className = 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 pt-1';
+      } else {
+        resultScreen.className = 'sketchbook-card w-full max-w-5xl mx-auto p-4 sm:p-6 space-y-5 animate-pop';
+        resultsGrid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1';
+      }
+    }
+
     function showResults() {
       clearDrumTimers();
+      const solo = isSoloMode() || state.drawings.length === 1;
       drawScreen.classList.add('hidden');
+      applyResultsLayout(solo);
       resultScreen.classList.remove('hidden');
       resultTopicLabel.textContent = state.topic;
-      resultHeading.textContent = 'けっかはっぴょう！';
+      resultHeading.textContent = solo ? 'さいてん けっか！' : 'けっかはっぴょう！';
+      drumrollBanner.textContent = solo
+        ? '🥁 てんすうは… なんてんかな！？'
+        : '🥁 1ばん にているのは… だれかな！？';
       drumrollBanner.classList.remove('hidden');
       resultActions.classList.add('hidden');
 
@@ -809,21 +959,19 @@
         card.className = 'rounded-2xl p-3 flex flex-col gap-2.5 bg-white border-gray-400 transition-all duration-200 drum-rolling';
         card.style.borderWidth = '3px';
         card.innerHTML = `
-          <div class="flex items-center justify-between">
-            <span class="rank-badge inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-sm font-black bg-slate-200 text-slate-700">
-              ？い
-            </span>
-            <span class="text-base font-black text-gray-800">${item.playerNum}ばんの 人</span>
+          <div class="flex items-center ${solo ? 'justify-center' : 'justify-between'}">
+            ${solo ? '' : '<span class="rank-badge inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-sm font-black bg-slate-200 text-slate-700">？い</span>'}
+            <span class="text-base font-black text-gray-800">${solo ? '🎨 きみの え' : `${item.playerNum}ばんの 人`}</span>
           </div>
           <div class="w-full aspect-square bg-white border-2 border-gray-200 rounded-xl overflow-hidden flex items-center justify-center">
-            <img src="${item.imageDataUrl}" alt="${item.playerNum}ばんの 人の え" class="w-full h-full object-contain">
+            <img src="${item.imageDataUrl}" alt="${solo ? 'きみの え' : `${item.playerNum}ばんの 人の え`}" class="w-full h-full object-contain">
           </div>
           <div class="text-center space-y-1.5">
             <div class="score-text text-2xl font-black text-gray-900">？？ <span class="text-sm font-bold">てん！</span></div>
             <div class="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
               <div class="score-bar h-full bg-amber-300 rounded-full transition-all duration-700" style="width: 12%"></div>
             </div>
-            <p class="comment-text text-xs font-bold text-gray-500 leading-snug pt-0.5">ドキドキ… だれが 1いかな？</p>
+            <p class="comment-text text-xs font-bold text-gray-500 leading-snug pt-0.5">${solo ? 'ドキドキ… なんてんかな？' : 'ドキドキ… だれが 1いかな？'}</p>
           </div>
         `;
         resultsGrid.appendChild(card);
@@ -857,6 +1005,7 @@
     }
 
     function revealFinalResults() {
+      const solo = isSoloMode() || state.drawings.length === 1;
       drumrollBanner.classList.add('hidden');
       resultActions.classList.remove('hidden');
 
@@ -869,47 +1018,73 @@
       void resultScreen.offsetWidth;
       resultScreen.classList.add('screen-pop');
 
-      // 点数の高い順に並べ替え
-      const sorted = [...state.drawings].sort((a, b) => b.score - a.score);
-      const topScore = sorted[0]?.score ?? 0;
+      applyResultsLayout(solo);
 
       resultsGrid.innerHTML = '';
-      sorted.forEach((item, index) => {
-        const isFirst = item.score === topScore;
-        const rankNum = index === 0 ? 1 : (item.score === sorted[index - 1].score ? sorted.findIndex(s => s.score === item.score) + 1 : index + 1);
 
+      if (solo) {
+        const item = state.drawings[0];
         const card = document.createElement('div');
-        card.className = `rounded-2xl p-3 flex flex-col gap-2.5 bg-white ${
-          isFirst
-            ? 'border-amber-400 ring-4 ring-amber-200 shadow-xl winner-card'
-            : 'border-gray-300'
-        }`;
+        card.className = 'rounded-2xl p-4 flex flex-col gap-3 bg-white border-amber-400 ring-4 ring-amber-200 shadow-lg';
         card.style.borderWidth = '3px';
-
-        const badgeColor = isFirst ? 'bg-amber-400 text-gray-900' : 'bg-slate-200 text-slate-700';
-        const barColor = isFirst ? 'bg-gradient-to-r from-amber-400 to-orange-400' : 'bg-emerald-400';
-
         card.innerHTML = `
-          ${isFirst ? '<div class="winner-ribbon absolute -top-1 -left-1 bg-rose-500 text-white border-2 border-gray-800 rounded-full px-3 py-0.5 text-xs font-black shadow-md z-20">🎉 ゆうしょう！</div>' : ''}
-          <div class="flex items-center justify-between ${isFirst ? 'pt-3' : ''}">
-            <span class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-sm font-black ${badgeColor}">
-              ${isFirst ? '👑 ' : ''}${rankNum}い
-            </span>
-            <span class="text-base font-black text-gray-800">${item.playerNum}ばんの 人</span>
+          <div class="text-center">
+            <span class="text-base font-black text-gray-800">🎨 きみの え</span>
           </div>
           <div class="w-full aspect-square bg-white border-2 border-gray-200 rounded-xl overflow-hidden flex items-center justify-center">
-            <img src="${item.imageDataUrl}" alt="${item.playerNum}ばんの 人の え" class="w-full h-full object-contain">
+            <img src="${item.imageDataUrl}" alt="きみの え" class="w-full h-full object-contain">
           </div>
-          <div class="text-center space-y-1.5">
-            <div class="text-2xl font-black text-gray-900">${item.score} <span class="text-sm font-bold">てん！</span></div>
-            <div class="w-full h-3.5 bg-gray-200 rounded-full overflow-hidden">
-              <div class="score-bar-final h-full ${barColor} rounded-full transition-all duration-700 ease-out" data-target="${item.score}" style="width: 0%"></div>
+          <div class="text-center space-y-2">
+            <div class="text-3xl font-black text-gray-900">${item.score} <span class="text-base font-bold">てん！</span></div>
+            <div class="w-full h-4 bg-gray-200 rounded-full overflow-hidden">
+              <div class="score-bar-final h-full bg-gradient-to-r from-amber-400 to-orange-400 rounded-full transition-all duration-700 ease-out" data-target="${item.score}" style="width: 0%"></div>
             </div>
-            <p class="text-xs font-bold text-gray-700 leading-snug pt-0.5">${escapeHtml(item.comment)}</p>
+            <p class="text-sm font-bold text-gray-700 leading-snug pt-0.5">${escapeHtml(item.comment)}</p>
           </div>
         `;
         resultsGrid.appendChild(card);
-      });
+      } else {
+        // 点数の高い順に並べ替え
+        const sorted = [...state.drawings].sort((a, b) => b.score - a.score);
+        const topScore = sorted[0]?.score ?? 0;
+
+        sorted.forEach((item, index) => {
+          const isFirst = item.score === topScore;
+          const rankNum = index === 0 ? 1 : (item.score === sorted[index - 1].score ? sorted.findIndex(s => s.score === item.score) + 1 : index + 1);
+
+          const card = document.createElement('div');
+          card.className = `rounded-2xl p-3 flex flex-col gap-2.5 bg-white ${
+            isFirst
+              ? 'border-amber-400 ring-4 ring-amber-200 shadow-xl winner-card'
+              : 'border-gray-300'
+          }`;
+          card.style.borderWidth = '3px';
+
+          const badgeColor = isFirst ? 'bg-amber-400 text-gray-900' : 'bg-slate-200 text-slate-700';
+          const barColor = isFirst ? 'bg-gradient-to-r from-amber-400 to-orange-400' : 'bg-emerald-400';
+
+          card.innerHTML = `
+            ${isFirst ? '<div class="winner-ribbon absolute -top-1 -left-1 bg-rose-500 text-white border-2 border-gray-800 rounded-full px-3 py-0.5 text-xs font-black shadow-md z-20">🎉 ゆうしょう！</div>' : ''}
+            <div class="flex items-center justify-between ${isFirst ? 'pt-3' : ''}">
+              <span class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-sm font-black ${badgeColor}">
+                ${isFirst ? '👑 ' : ''}${rankNum}い
+              </span>
+              <span class="text-base font-black text-gray-800">${item.playerNum}ばんの 人</span>
+            </div>
+            <div class="w-full aspect-square bg-white border-2 border-gray-200 rounded-xl overflow-hidden flex items-center justify-center">
+              <img src="${item.imageDataUrl}" alt="${item.playerNum}ばんの 人の え" class="w-full h-full object-contain">
+            </div>
+            <div class="text-center space-y-1.5">
+              <div class="text-2xl font-black text-gray-900">${item.score} <span class="text-sm font-bold">てん！</span></div>
+              <div class="w-full h-3.5 bg-gray-200 rounded-full overflow-hidden">
+                <div class="score-bar-final h-full ${barColor} rounded-full transition-all duration-700 ease-out" data-target="${item.score}" style="width: 0%"></div>
+              </div>
+              <p class="text-xs font-bold text-gray-700 leading-snug pt-0.5">${escapeHtml(item.comment)}</p>
+            </div>
+          `;
+          resultsGrid.appendChild(card);
+        });
+      }
 
       // 点数ゲージを勢いよく伸ばす
       requestAnimationFrame(() => {
@@ -1054,6 +1229,7 @@
         document.querySelectorAll('.player-btn').forEach(b => b.classList.remove('selected'));
         btn.classList.add('selected');
         state.playerCount = Number(btn.dataset.players) || 2;
+        updateSetupRuleText();
       });
     });
 
@@ -1081,7 +1257,7 @@
       resultScreen.classList.add('hidden');
       drawScreen.classList.remove('hidden');
 
-      playerTurnLabel.textContent = `1ばんの 人の ばん`;
+      playerTurnLabel.textContent = isSoloMode() ? 'ひとりで おえかき' : '1ばんの 人の ばん';
       topicLabel.textContent = state.topic;
 
       // 描画画面を表示してからサイズを合わせて完全クリア
@@ -1264,29 +1440,38 @@
     }
 
     async function startBatchAIJudging() {
+      const solo = isSoloMode() || state.drawings.length === 1;
       judgingOverlay.classList.remove('hidden');
       judgingErrorActions.classList.add('hidden');
-      judgingTitle.innerHTML = `みんなで かいた えを<br>AIが みているよ…`;
-      judgingSub.innerHTML = `おだいに にてるかな？<br>ぜんいんの えを まとめて くらべて いるよ！`;
+      judgingTitle.innerHTML = solo
+        ? `かいた えを<br>AIが みているよ…`
+        : `みんなで かいた えを<br>AIが みているよ…`;
+      judgingSub.innerHTML = solo
+        ? `おだいに にてるかな？<br>どきどき しながら まっててね！`
+        : `おだいに にてるかな？<br>ぜんいんの えを まとめて くらべて いるよ！`;
 
       try {
         const savedKey = (localStorage.getItem(API_KEY_STORAGE_NAME) || '').trim();
         const apiKey = savedKey || "";
         const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
-        const parts = [
-          {
-            text: `あなたはやさしい小学校1年生向けの絵の先生です。
+        const promptText = solo
+          ? `あなたはやさしい小学校1年生向けの絵の先生です。
+お題は「${state.topic}」です。
+これから 1 枚（playerNum: 1）の絵を送ります。
+絵のうまさや丸さ・左右対称性ではなく、「お題の特徴（形・パーツ・色づかい）をとらえていて、お題にどれくらい似ているか」で0〜100点で採点してください。
+commentは小学1年生が読んでうれしくなる、やさしいひらがな中心のひとこと（25文字以内）にしてください。`
+          : `あなたはやさしい小学校1年生向けの絵の先生です。
 お題は「${state.topic}」です。
 これから ${state.drawings.length} 人分の絵（1ばん〜${state.drawings.length}ばん）を送ります。
 絵のうまさや丸さ・左右対称性ではなく、「お題の特徴（形・パーツ・色づかい）をとらえていて、お題にどれくらい似ているか」で全員の絵を相対比較し、0〜100点で採点してください。
-commentは小学1年生が読んでうれしくなる、やさしいひらがな中心のひとこと（25文字以内）にしてください。`
-          }
-        ];
+commentは小学1年生が読んでうれしくなる、やさしいひらがな中心のひとこと（25文字以内）にしてください。`;
+
+        const parts = [{ text: promptText }];
 
         state.drawings.forEach(d => {
           const base64Data = d.imageDataUrl.split(',')[1];
-          parts.push({ text: `${d.playerNum}ばんの 人の え:` });
+          parts.push({ text: solo ? 'かいた え:' : `${d.playerNum}ばんの 人の え:` });
           parts.push({
             inlineData: {
               mimeType: 'image/png',
@@ -1458,7 +1643,7 @@ commentは小学1年生が読んでうれしくなる、やさしいひらがな
 
     window.addEventListener('resize', () => {
       if (!drawScreen.classList.contains('hidden')) {
-        resizeCanvas();
+        resizeCanvas(true);
       }
       confettiCanvas.width = window.innerWidth;
       confettiCanvas.height = window.innerHeight;
